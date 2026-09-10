@@ -13,7 +13,7 @@ from bs4 import BeautifulSoup
 import re
 from datetime import datetime, timedelta
 from notifier import EmailSender, DingTalkSender
-from storage import filter_new_notices
+from storage import filter_new_notices, mark_as_sent
 
 CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.yaml")
 USER_DATA_DIR = os.path.join(os.path.expanduser("~"), "cdut-chrome-profile")
@@ -230,12 +230,23 @@ def main():
     # 推送
     channels = config.get("channels", {})
     email_cfg = channels.get("email", {})
+    sent_ok = False
+
     if email_cfg.get("enabled"):
-        EmailSender(email_cfg).send(new_notices)
+        if EmailSender(email_cfg).send(new_notices):
+            sent_ok = True
 
     dt_cfg = channels.get("dingtalk", {})
     if dt_cfg.get("enabled"):
-        DingTalkSender(dt_cfg).send(new_notices)
+        if DingTalkSender(dt_cfg).send(new_notices):
+            sent_ok = True
+
+    # 关键：只有推送成功才记账；失败则不记账，下次运行会自动补发（防漏推送）
+    if sent_ok:
+        mark_as_sent(new_notices)
+        logger.info(f"已记账 {len(new_notices)} 条，下次运行不会重复推送")
+    else:
+        logger.warning("没有任何渠道推送成功，本次不记账，下次运行会自动重试补发")
 
     logger.info("完成！")
 
