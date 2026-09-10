@@ -48,10 +48,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet -- history.json; then
+          # history.json 在 .gitignore 里，必须用 -f 强制添加，否则去重记录存不回仓库
+          git add -f history.json
+          if git diff --cached --quiet; then
             echo "history.json 无变化"
           else
-            git add history.json
             git commit -m "chore: update crawl history [skip ci]"
             git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:${GITHUB_REF_NAME}
           fi

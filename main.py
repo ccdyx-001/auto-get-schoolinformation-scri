@@ -210,9 +210,9 @@ def main():
 
     if not all_notices:
         logger.info("无新通知。")
-        # 发送"暂无新通知"邮件
+        # 发送"暂无新通知"邮件（若 config.yaml 里 email.notify_when_empty 为 false 则不发）
         email_cfg = config.get("channels", {}).get("email", {})
-        if email_cfg.get("enabled"):
+        if email_cfg.get("enabled") and email_cfg.get("notify_when_empty", True):
             EmailSender(email_cfg).send_no_new()
         return
 
@@ -223,7 +223,7 @@ def main():
     if not new_notices:
         logger.info("全部已推送过。")
         email_cfg = config.get("channels", {}).get("email", {})
-        if email_cfg.get("enabled"):
+        if email_cfg.get("enabled") and email_cfg.get("notify_when_empty", True):
             EmailSender(email_cfg).send_no_new()
         return
 

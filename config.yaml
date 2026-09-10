@@ -60,6 +60,7 @@ channels:
     sender_email: "your_email@qq.com"   # 真实值放 .env 的 EMAIL_SENDER（本地）或 GitHub Secrets（云端）
     sender_password: "your_smtp_code"     # 真实值放 .env 的 EMAIL_PASSWORD（本地）或 GitHub Secrets（云端）
     recipients: []                        # 由 EMAIL_RECIPIENTS 环境变量提供（本地 .env / 云端 Secrets）
+    notify_when_empty: false              # 没有新通知时不发邮件（只想收到"新消息"就保持 false；想每天收到"存活确认"就改 true）
 
   # 钉钉机器人（可选，暂未启用）
   dingtalk:
