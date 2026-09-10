@@ -18,6 +18,30 @@ from storage import filter_new_notices
 CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.yaml")
 USER_DATA_DIR = os.path.join(os.path.expanduser("~"), "cdut-chrome-profile")
 LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "crawler.log")
+ENV_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+
+
+def load_env_file():
+    """读取项目目录下的 .env（如果存在），把 KEY=VALUE 注入环境变量。
+    真实环境变量优先（GitHub Actions Secrets 注入的环境不会被 .env 覆盖）。"""
+    if not os.path.exists(ENV_FILE):
+        return
+    try:
+        with open(ENV_FILE, "r", encoding="utf-8") as f:
+            for raw in f:
+                line = raw.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, _, value = line.partition("=")
+                key = key.strip()
+                value = value.strip().strip('"').strip("'")
+                if key and key not in os.environ:
+                    os.environ[key] = value
+    except Exception as e:
+        print(f"[WARN] 读取 .env 失败: {e}")
+
+
+load_env_file()
 
 # 同时输出到文件和控制台
 logging.basicConfig(
@@ -159,8 +183,8 @@ def main():
     with sync_playwright() as p:
         context = p.chromium.launch_persistent_context(
             user_data_dir=USER_DATA_DIR,
-            channel="chrome",
-            headless=False,  # 需要可见窗口过WAF，任务完成后自动关闭浏览器
+            # 本地跑弹可见窗口过 WAF；云端(GitHub Actions)设置环境变量 CRAWLER_HEADLESS=1 则无头运行
+            headless=os.environ.get("CRAWLER_HEADLESS", "0") == "1",
             viewport={"width": 1920, "height": 1080},
             args=["--disable-blink-features=AutomationControlled"],
         )

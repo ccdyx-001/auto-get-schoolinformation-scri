@@ -1,0 +1,56 @@
+# ============================================
+# 校园通知爬虫 - GitHub Actions 云端定时运行
+# 每天北京时间 08:00 / 14:00 自动运行（对应 UTC 00:00 / 06:00）
+# 也可在仓库 Actions 页面手动触发（workflow_dispatch）
+# ============================================
+name: Campus Notice Crawler
+
+on:
+  schedule:
+    - cron: "0 0,6 * * *"   # 北京时间 08:00 和 14:00
+  workflow_dispatch: {}     # 支持手动触发
+
+permissions:
+  contents: write           # 允许把 history.json（去重记录）提交回仓库
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      EMAIL_SENDER: ${{ secrets.EMAIL_SENDER }}
+      EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+      EMAIL_RECIPIENTS: ${{ secrets.EMAIL_RECIPIENTS }}
+      CRAWLER_HEADLESS: "1"
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装依赖与浏览器
+        run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: 运行爬虫并推送通知
+        run: python main.py
+        # 若此步失败：多半是河师大网站拦截了海外服务器 IP，
+        # 请查看本步日志；拦截策略见 README「注意：GitHub Actions...」
+
+      - name: 回传去重历史 history.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- history.json; then
+            echo "history.json 无变化"
+          else
+            git add history.json
+            git commit -m "chore: update crawl history [skip ci]"
+            git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:${GITHUB_REF_NAME}
+          fi

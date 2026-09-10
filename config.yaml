@@ -1,8 +1,7 @@
 # ==========================================
 # 校园通知爬虫 + 推送 配置文件
+# 定制：河南师范大学（htu.edu.cn）
 # ==========================================
-# 适配任意高校网站，更换 URL 即可使用
-#
 # 敏感信息（邮箱密码等）可通过环境变量覆盖：
 #   EMAIL_SENDER=your@qq.com
 #   EMAIL_PASSWORD=your_smtp_code
@@ -13,55 +12,62 @@
 
 # ---------- 爬取目标 ----------
 targets:
-  - name: 教务处
-    url: https://www.aao.cdut.edu.cn/
-    base_url: https://www.aao.cdut.edu.cn
+  - name: 河师大·学术预告
+    url: https://www.htu.edu.cn/
+    base_url: https://www.htu.edu.cn
     # 通知列表页面
     list_pages:
-      - url: https://www.aao.cdut.edu.cn/index/jwtz.htm
-        section: 教务通知
-      - url: https://www.aao.cdut.edu.cn/index/xwdt.htm
-        section: 新闻动态
-      - url: https://www.aao.cdut.edu.cn/index/gszl.htm
-        section: 公示专栏
-    # 识别通知链接的 URL 关键字
+      - url: https://www.htu.edu.cn/xsygcs/list.htm
+        section: 学术预告
+    # 识别通知链接的 URL 关键字（河师大详情页统一以 /page.htm 结尾）
     link_patterns:
-      - info/1171
-      - info/1172
-      - info/1248
-      - content.jsp
+      - page.htm
 
-  - name: 机电工程学院
-    url: https://mee.cdut.edu.cn/
-    base_url: https://mee.cdut.edu.cn
+  - name: 河师大·国际合作与交流
+    url: https://www.htu.edu.cn/oip/
+    base_url: https://www.htu.edu.cn
     list_pages:
-      - url: https://mee.cdut.edu.cn/jdxw.htm
-        section: 机电新闻
-      - url: https://mee.cdut.edu.cn/tzgg.htm
+      - url: https://www.htu.edu.cn/oip/
+        section: 国际合作与交流
+    link_patterns:
+      - page.htm
+
+  - name: 河师大·电子与电气工程学院
+    url: https://www.htu.edu.cn/CEEE/
+    base_url: https://www.htu.edu.cn
+    list_pages:
+      - url: https://www.htu.edu.cn/CEEE/tzgg/list.htm
         section: 通知公告
     link_patterns:
-      - info/1049
-      - info/1050
+      - page.htm
+
+  - name: 河师大·教育发展基金会
+    url: https://www.htu.edu.cn/edf/
+    base_url: https://www.htu.edu.cn
+    list_pages:
+      - url: https://www.htu.edu.cn/edf/tzgg/list.htm
+        section: 通知公告
+    link_patterns:
+      - page.htm
 
 # ---------- 通知渠道 ----------
 channels:
-  # 邮件通知（推荐使用 QQ 邮箱）
+  # 邮件通知（QQ 邮箱）
   email:
     enabled: true
     smtp_server: smtp.qq.com
     smtp_port: 465                    # SSL 端口
-    sender_email: "your_email@qq.com"     # 发件邮箱（或用环境变量 EMAIL_SENDER）
-    sender_password: "your_smtp_code"     # QQ邮箱→设置→账户→POP3/SMTP→生成授权码（或用环境变量 EMAIL_PASSWORD）
-    recipients:
-      - "your_recipient@qq.com"           # 收件人（或用环境变量 EMAIL_RECIPIENTS，逗号分隔）
+    sender_email: "your_email@qq.com"   # 真实值放 .env 的 EMAIL_SENDER（本地）或 GitHub Secrets（云端）
+    sender_password: "your_smtp_code"     # 真实值放 .env 的 EMAIL_PASSWORD（本地）或 GitHub Secrets（云端）
+    recipients: []                        # 由 EMAIL_RECIPIENTS 环境变量提供（本地 .env / 云端 Secrets）
 
-  # 钉钉机器人（可选）
+  # 钉钉机器人（可选，暂未启用）
   dingtalk:
     enabled: false
     webhook: "https://oapi.dingtalk.com/robot/send?access_token=YOUR_TOKEN"
     secret: "YOUR_SECRET"            # 钉钉机器人安全设置→加签
 
-  # 飞书机器人（可选）
+  # 飞书机器人（可选，暂未启用）
   feishu:
     enabled: false
     webhook: "https://open.feishu.cn/open-apis/bot/v2/hook/YOUR_HOOK"
@@ -69,4 +75,4 @@ channels:
 # ---------- 调度配置 ----------
 schedule:
   # 检查最近 N 天的通知
-  lookback_days: 1
+  lookback_days: 7
